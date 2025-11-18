@@ -1,0 +1,686 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Транспортная задача - Метод северо-западного угла</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #1a2a6c, #b21f1f, #fdbb2d);
+            color: #333;
+            line-height: 1.6;
+            padding: 20px;
+            min-height: 100vh;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+            padding: 30px;
+            overflow: hidden;
+        }
+        
+        h1 {
+            text-align: center;
+            color: #2c3e50;
+            margin-bottom: 10px;
+            font-size: 2.5rem;
+        }
+        
+        h2 {
+            text-align: center;
+            color: #3498db;
+            margin-bottom: 30px;
+            font-weight: 500;
+        }
+        
+        .input-section {
+            margin-bottom: 40px;
+        }
+        
+        .dimension-controls {
+            display: flex;
+            justify-content: center;
+            gap: 30px;
+            margin-bottom: 30px;
+            flex-wrap: wrap;
+        }
+        
+        .control-group {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        
+        label {
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #2c3e50;
+        }
+        
+        input {
+            padding: 10px 15px;
+            border: 2px solid #3498db;
+            border-radius: 8px;
+            font-size: 16px;
+            width: 120px;
+            text-align: center;
+        }
+        
+        button {
+            background: #3498db;
+            color: white;
+            border: none;
+            padding: 12px 25px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 6px rgba(50, 50, 93, 0.11), 0 1px 3px rgba(0, 0, 0, 0.08);
+        }
+        
+        button:hover {
+            background: #2980b9;
+            transform: translateY(-2px);
+            box-shadow: 0 7px 14px rgba(50, 50, 93, 0.1), 0 3px 6px rgba(0, 0, 0, 0.08);
+        }
+        
+        button:active {
+            transform: translateY(1px);
+        }
+        
+        .matrix-container {
+            margin-top: 30px;
+            overflow-x: auto;
+        }
+        
+        table {
+            border-collapse: collapse;
+            width: 100%;
+            margin: 0 auto;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+            border-radius: 8px;
+            overflow: hidden;
+        }
+        
+        th, td {
+            border: 1px solid #ddd;
+            padding: 12px 15px;
+            text-align: center;
+        }
+        
+        th {
+            background-color: #3498db;
+            color: white;
+            font-weight: 600;
+        }
+        
+        .corner-cell {
+            background-color: #2c3e50;
+        }
+        
+        .demand-header, .supply-header {
+            background-color: #2c3e50;
+        }
+        
+        input[type="number"] {
+            width: 80px;
+            padding: 8px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            text-align: center;
+        }
+        
+        .supply-input, .demand-input {
+            font-weight: bold;
+            background-color: #f8f9fa;
+        }
+        
+        .solution-section {
+            margin-top: 40px;
+            padding: 25px;
+            background: #f8f9fa;
+            border-radius: 10px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.05);
+        }
+        
+        .solution-section h2 {
+            color: #2c3e50;
+            margin-bottom: 20px;
+            text-align: left;
+        }
+        
+        #solutionOutput {
+            min-height: 200px;
+            max-height: 500px;
+            overflow-y: auto;
+            padding: 15px;
+            background: white;
+            border-radius: 8px;
+            border: 1px solid #e1e8ed;
+        }
+        
+        .step-info {
+            padding: 12px 15px;
+            margin-bottom: 10px;
+            background: #e8f4fc;
+            border-left: 4px solid #3498db;
+            border-radius: 4px;
+            animation: fadeIn 0.5s ease;
+        }
+        
+        .balance-info {
+            padding: 15px;
+            margin-bottom: 15px;
+            background: #e1f7e1;
+            border-left: 4px solid #2ecc71;
+            border-radius: 4px;
+            font-weight: 600;
+        }
+        
+        .final-result {
+            padding: 20px;
+            background: #fff8e1;
+            border-radius: 8px;
+            border: 2px solid #f1c40f;
+            margin-top: 20px;
+        }
+        
+        .final-result h3 {
+            color: #e67e22;
+            margin-bottom: 15px;
+        }
+        
+        .final-result pre {
+            background: #2c3e50;
+            color: white;
+            padding: 15px;
+            border-radius: 6px;
+            overflow-x: auto;
+            margin: 15px 0;
+            font-family: 'Courier New', monospace;
+        }
+        
+        .blink {
+            font-weight: bold;
+            color: #e74c3c;
+            animation: blink 1s infinite;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        @keyframes blink {
+            0% { opacity: 1; }
+            50% { opacity: 0.5; }
+            100% { opacity: 1; }
+        }
+        
+        .action-buttons {
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            margin-top: 20px;
+        }
+        
+        #solveBtn {
+            background: #2ecc71;
+        }
+        
+        #solveBtn:hover {
+            background: #27ae60;
+        }
+        
+        #generateMatrix {
+            background: #e67e22;
+        }
+        
+        #generateMatrix:hover {
+            background: #d35400;
+        }
+        
+        .animation-container {
+            margin-top: 20px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            justify-content: center;
+        }
+        
+        .cell {
+            width: 60px;
+            height: 60px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            border: 2px solid #3498db;
+            border-radius: 8px;
+            background: white;
+            transition: all 0.3s ease;
+        }
+        
+        .cell.active {
+            background: #3498db;
+            color: white;
+            transform: scale(1.1);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+        }
+        
+        .cell-value {
+            font-weight: bold;
+            font-size: 14px;
+        }
+        
+        .cell-index {
+            font-size: 10px;
+            color: #7f8c8d;
+        }
+        
+        .active .cell-index {
+            color: #ecf0f1;
+        }
+        
+        @media (max-width: 768px) {
+            .dimension-controls {
+                flex-direction: column;
+                align-items: center;
+            }
+            
+            .control-group {
+                margin-bottom: 15px;
+            }
+            
+            table {
+                font-size: 14px;
+            }
+            
+            th, td {
+                padding: 8px 10px;
+            }
+            
+            .action-buttons {
+                flex-direction: column;
+                align-items: center;
+            }
+            
+            button {
+                width: 100%;
+                margin-bottom: 10px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🚚 Решатель транспортных задач</h1>
+        <h2>Метод северо-западного угла</h2>
+        
+        <div class="input-section">
+            <div class="controls">
+                <div class="dimension-controls">
+                    <div class="control-group">
+                        <label for="rows">Количество поставщиков:</label>
+                        <input type="number" id="rows" min="1" max="10" value="3">
+                    </div>
+                    
+                    <div class="control-group">
+                        <label for="cols">Количество потребителей:</label>
+                        <input type="number" id="cols" min="1" max="10" value="3">
+                    </div>
+                </div>
+                
+                <div class="action-buttons">
+                    <button id="generateMatrix">Сгенерировать таблицу</button>
+                    <button id="solveBtn">Решить задачу</button>
+                </div>
+                
+                <div class="matrix-container">
+                    <h3>Таблица стоимостей перевозок</h3>
+                    <div id="costMatrix"></div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="solution-section">
+            <h2>Решение</h2>
+            <div id="solutionOutput"></div>
+            <div id="animationContainer" class="animation-container"></div>
+        </div>
+    </div>
+    
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            const rowsInput = document.getElementById('rows');
+            const colsInput = document.getElementById('cols');
+            const generateBtn = document.getElementById('generateMatrix');
+            const solveBtn = document.getElementById('solveBtn');
+            const costMatrixDiv = document.getElementById('costMatrix');
+            const solutionOutput = document.getElementById('solutionOutput');
+            const animationContainer = document.getElementById('animationContainer');
+
+            let costMatrix = [];
+            let supply = [];
+            let demand = [];
+
+            // Генерация матрицы стоимостей и полей ввода
+            generateBtn.addEventListener('click', function () {
+                const rows = parseInt(rowsInput.value);
+                const cols = parseInt(colsInput.value);
+
+                if (rows <= 0 || cols <= 0) {
+                    alert('Количество строк и столбцов должно быть больше 0');
+                    return;
+                }
+
+                generateCostMatrix(rows, cols);
+            });
+
+            // Инициализация с матрицей 3x3
+            generateCostMatrix(3, 3);
+
+            // Функция генерации матрицы стоимостей
+            function generateCostMatrix(rows, cols) {
+                let tableHTML = '<table>';
+
+                // Заголовки столбцов (первая строка)
+                tableHTML += '<tr><th class="corner-cell"></th>';
+                for (let j = 0; j < cols; j++) {
+                    tableHTML += `<th>Потребитель ${j + 1}</th>`;
+                }
+                tableHTML += '<th class="demand-header">Потребности</th></tr>';
+
+                // Строки матрицы с поставщиками
+                for (let i = 0; i < rows; i++) {
+                    tableHTML += `<tr><th>Поставщик ${i + 1}</th>`;
+                    for (let j = 0; j < cols; j++) {
+                        tableHTML += `<td><input type="number" id="cost-${i}-${j}" value="${Math.floor(Math.random() * 10) + 1}" min="0"></td>`;
+                    }
+                    tableHTML += `<td><input type="number" id="supply-${i}" class="supply-input" value="${Math.floor(Math.random() * 100) + 50}" min="0"></td></tr>`;
+                }
+
+                // Строка с потребностями
+                tableHTML += '<tr><th class="supply-header">Запасы</th>';
+                for (let j = 0; j < cols; j++) {
+                    tableHTML += `<td><input type="number" id="demand-${j}" class="demand-input" value="${Math.floor(Math.random() * 100) + 50}" min="0"></td>`;
+                }
+                tableHTML += '<td class="corner-cell"></td></tr>';
+
+                tableHTML += '</table>';
+                costMatrixDiv.innerHTML = tableHTML;
+            }
+
+            // Решение задачи
+            solveBtn.addEventListener('click', function () {
+                collectData();
+                // Небольшая задержка перед началом решения для лучшего UX
+                solutionOutput.innerHTML = '<div class="step-info">Начинаем решение транспортной задачи...</div>';
+                setTimeout(() => {
+                    solveTransportationProblem();
+                }, 1000);
+            });
+
+            // Сбор данных из формы
+            function collectData() {
+                const rows = parseInt(rowsInput.value);
+                const cols = parseInt(colsInput.value);
+
+                // Сбор матрицы стоимостей
+                costMatrix = [];
+                for (let i = 0; i < rows; i++) {
+                    const row = [];
+                    for (let j = 0; j < cols; j++) {
+                        const value = parseInt(document.getElementById(`cost-${i}-${j}`).value) || 0;
+                        row.push(value);
+                    }
+                    costMatrix.push(row);
+                }
+
+                // Сбор запасов
+                supply = [];
+                for (let i = 0; i < rows; i++) {
+                    const value = parseInt(document.getElementById(`supply-${i}`).value) || 0;
+                    supply.push(value);
+                }
+
+                // Сбор потребностей
+                demand = [];
+                for (let j = 0; j < cols; j++) {
+                    const value = parseInt(document.getElementById(`demand-${j}`).value) || 0;
+                    demand.push(value);
+                }
+            }
+
+            // Отображение информации о балансе
+            function showBalanceInfo(message) {
+                const balanceInfo = document.createElement('div');
+                balanceInfo.className = 'balance-info';
+                balanceInfo.textContent = message;
+                solutionOutput.appendChild(balanceInfo);
+            }
+
+            // Отображение шага решения
+            function showStepInfo(step) {
+                const stepInfo = document.createElement('div');
+                stepInfo.className = 'step-info';
+                stepInfo.innerHTML = `Шаг: Поставщик <span class="blink">${step.row + 1}</span> → Потребитель <span class="blink">${step.col + 1}</span>, объем поставки: <span class="blink">${step.allocation}</span>, остаток у поставщика: <span class="blink">${step.supply - step.allocation}</span>, остаток у потребителя: <span class="blink">${step.demand - step.allocation}</span>`;
+                solutionOutput.appendChild(stepInfo);
+            }
+
+            // Отображение результата
+            function showResult(allocationMatrix, totalCost) {
+                const resultDiv = document.createElement('div');
+                resultDiv.className = 'final-result';
+                resultDiv.innerHTML = `
+                    <h3>Оптимальный план перевозок:</h3>
+                    <pre>${formatAllocationMatrix(allocationMatrix)}</pre>
+                    <p>Общая стоимость перевозок: <span class="blink">${totalCost}</span></p>
+                `;
+                solutionOutput.appendChild(resultDiv);
+            }
+
+            // Форматирование матрицы распределения для отображения
+            function formatAllocationMatrix(matrix) {
+                let result = "\n";
+                
+                // Создаем заголовок таблицы
+                result += "       ";
+                for (let j = 0; j < matrix[0].length; j++) {
+                    result += `Потр${j+1}`.padStart(8);
+                }
+                result += "\n\n";
+                
+                // Заполняем строки матрицы
+                for (let i = 0; i < matrix.length; i++) {
+                    result += `Пост${i+1}: `;
+                    for (let j = 0; j < matrix[i].length; j++) {
+                        result += `${matrix[i][j]}`.padStart(6) + "  ";
+                    }
+                    result += "\n";
+                }
+                
+                return result;
+            }
+
+            // Создание анимированных ячеек
+            function createAnimationCells(rows, cols) {
+                animationContainer.innerHTML = '';
+                for (let i = 0; i < rows; i++) {
+                    for (let j = 0; j < cols; j++) {
+                        const cell = document.createElement('div');
+                        cell.className = 'cell';
+                        cell.id = `anim-cell-${i}-${j}`;
+                        cell.innerHTML = `
+                            <div class="cell-index">${i+1},${j+1}</div>
+                            <div class="cell-value">0</div>
+                        `;
+                        animationContainer.appendChild(cell);
+                    }
+                }
+            }
+
+            // Анимация ячейки
+            function animateCell(i, j, value) {
+                const cell = document.getElementById(`anim-cell-${i}-${j}`);
+                if (cell) {
+                    cell.classList.add('active');
+                    const valueElement = cell.querySelector('.cell-value');
+                    valueElement.textContent = value;
+                    
+                    // Снимаем выделение через некоторое время
+                    setTimeout(() => {
+                        cell.classList.remove('active');
+                    }, 800);
+                }
+            }
+
+            // Решение транспортной задачи методом северо-западного угла
+            function solveTransportationProblem() {
+                solutionOutput.innerHTML = '';
+                animationContainer.innerHTML = '';
+
+                // Проверка баланса системы
+                const totalSupply = supply.reduce((sum, val) => sum + val, 0);
+                const totalDemand = demand.reduce((sum, val) => sum + val, 0);
+
+                let balancedSupply = [...supply];
+                let balancedDemand = [...demand];
+                let balancedCostMatrix = costMatrix.map(row => [...row]);
+                let isBalanced = true;
+                let dummyRowIndex = -1;
+                let dummyColIndex = -1;
+
+                // Если система не сбалансирована, добавляем фиктивного поставщика или потребителя
+                if (totalSupply > totalDemand) {
+                    // Добавляем фиктивного потребителя
+                    const dummyDemand = totalSupply - totalDemand;
+                    balancedDemand.push(dummyDemand);
+                    dummyColIndex = balancedDemand.length - 1;
+
+                    for (let i = 0; i < balancedCostMatrix.length; i++) {
+                        balancedCostMatrix[i].push(0); // Нулевая стоимость для фиктивного потребителя
+                    }
+                    isBalanced = false;
+                    showBalanceInfo(`Система не сбалансирована. Добавлен фиктивный потребитель с потребностью ${dummyDemand}`);
+                } else if (totalDemand > totalSupply) {
+                    // Добавляем фиктивного поставщика
+                    const dummySupply = totalDemand - totalSupply;
+                    balancedSupply.push(dummySupply);
+                    dummyRowIndex = balancedSupply.length - 1;
+
+                    const newRow = Array(balancedCostMatrix[0].length).fill(0); // Нулевая стоимость для фиктивного поставщика
+                    balancedCostMatrix.push(newRow);
+                    isBalanced = false;
+                    showBalanceInfo(`Система не сбалансирована. Добавлен фиктивный поставщик с запасом ${dummySupply}`);
+                } else {
+                    showBalanceInfo("Система сбалансирована");
+                }
+
+                // Создаем анимационные ячейки
+                createAnimationCells(balancedSupply.length, balancedDemand.length);
+
+                // Создаем матрицу распределения
+                const allocationMatrix = Array(balancedSupply.length).fill().map(() => Array(balancedDemand.length).fill(0));
+
+                // Применяем метод северо-западного угла
+                let i = 0, j = 0;
+                let steps = [];
+                let totalCost = 0;
+
+                while (i < balancedSupply.length && j < balancedDemand.length) {
+                    // Определяем количество для распределения
+                    const allocation = Math.min(balancedSupply[i], balancedDemand[j]);
+
+                    // Записываем распределение
+                    allocationMatrix[i][j] = allocation;
+
+                    // Вычисляем стоимость перевозки для этого шага
+                    const cost = allocation * balancedCostMatrix[i][j];
+                    totalCost += cost;
+
+                    // Сохраняем шаг для отображения
+                    steps.push({
+                        row: i,
+                        col: j,
+                        allocation: allocation,
+                        supply: balancedSupply[i],
+                        demand: balancedDemand[j],
+                        cost: cost
+                    });
+
+                    // Обновляем остатки
+                    balancedSupply[i] -= allocation;
+                    balancedDemand[j] -= allocation;
+
+                    // Переходим к следующей ячейке
+                    if (balancedSupply[i] === 0) {
+                        i++;
+                    }
+                    if (balancedDemand[j] === 0) {
+                        j++;
+                    }
+                }
+
+                // Анимированное отображение всех шагов решения
+                animateSolutionSteps(steps, 0, allocationMatrix, isBalanced, dummyRowIndex, dummyColIndex, totalCost);
+            }
+
+            // Анимированное отображение шагов решения
+            function animateSolutionSteps(steps, index, allocationMatrix, isBalanced, dummyRowIndex, dummyColIndex, totalCost) {
+                if (index < steps.length) {
+                    // Отображаем текущий шаг
+                    showStepInfo(steps[index]);
+                    
+                    // Анимируем текущую ячейку
+                    animateCell(steps[index].row, steps[index].col, steps[index].allocation);
+                    
+                    // Прокручиваем к последнему элементу для лучшей видимости
+                    solutionOutput.lastChild.scrollIntoView({ behavior: 'smooth' });
+                    
+                    // Рекурсивный вызов для следующего шага с задержкой
+                    setTimeout(() => {
+                        animateSolutionSteps(steps, index + 1, allocationMatrix, isBalanced, dummyRowIndex, dummyColIndex, totalCost);
+                    }, 1000); // Задержка 1 секунда между шагами
+                } else {
+                    // После завершения всех шагов отображаем результат
+                    setTimeout(() => {
+                        // Если система была несбалансирована, удаляем фиктивные строки/столбцы для вывода результата
+                        let finalAllocationMatrix = allocationMatrix;
+                        if (!isBalanced) {
+                            if (dummyRowIndex !== -1) {
+                                // Удаляем фиктивную строку
+                                finalAllocationMatrix = allocationMatrix.filter((row, index) => index !== dummyRowIndex);
+                            }
+                            if (dummyColIndex !== -1) {
+                                // Удаляем фиктивный столбец
+                                finalAllocationMatrix = finalAllocationMatrix.map(row => 
+                                    row.filter((cell, index) => index !== dummyColIndex)
+                                );
+                            }
+                        }
+
+                        // Отображаем результат
+                        showResult(finalAllocationMatrix, totalCost);
+                        
+                        // Прокручиваем к результату
+                        solutionOutput.lastChild.scrollIntoView({ behavior: 'smooth' });
+                    }, 1000);
+                }
+            }
+        });
+    </script>
+</body>
+</html>
